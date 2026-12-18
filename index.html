@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data Mailroom Rush</title>
+<meta name="claude:search" content="A short, slow-paced learning game set in a cartoon mailroom. Data items ride a conveyor belt and the player drags each one into the right one of eight data domain chutes before it falls off the end. Wrong sorts come back later as incident cards that block a chute until fixed. Includes a cover screen, an intro to data domains, guided how-to-play steps, sound effects and an end-of-week review.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--hud:#0f3b47;--hud2:#175363;--wall:light-dark(#c4704f,#5b3024);--mortar:light-dark(#b0603f,#4a271d);
+--floor:light-dark(#ecd0a2,#3b2f24);--floor2:light-dark(#e2c08c,#33281f);
+--paper:light-dark(#fffaf0,#22303a);--ink:light-dark(#14262e,#eef4f6);--soft:light-dark(#4b5e66,#b7c7cd);
+--hot:#ff5a3c;--ok:#1f9d55;--bad:#e23b3b;--gold:#ffc23d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--floor);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.item:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+h1,h2,h3,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0}
+#app{height:100%;display:grid;grid-template-rows:auto auto 1fr}
+
+/* HUD */
+#hud{background:var(--hud);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:8px max(16px,2vw);border-bottom:4px solid #0a2a33}
+#hud .brand{font:800 22px/1 "Baloo 2",sans-serif;color:#fff;margin-right:auto}
+#hud .brand span{color:var(--gold)}
+.hk{font-size:13px;color:#bfe0e8;display:block;line-height:1.1}
+.hv{font:800 20px/1.1 "Baloo 2",sans-serif}
+#trustw{width:clamp(110px,18vw,220px)}
+#trustbar{height:14px;border-radius:9px;background:#0a2a33;overflow:hidden;margin-top:4px;position:relative}
+#trustfill{height:100%;background:linear-gradient(90deg,#e8502f,#ffc23d 45%,#3ccf6e);border-radius:9px;transition:width .4s}
+#trustbar i{position:absolute;top:-2px;bottom:-2px;width:3px;background:#fff;left:60%}
+#mult{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffb347,#ff5a3c);font:800 18px/1 "Baloo 2";box-shadow:0 0 0 3px #ffd27a inset}
+#mult.on{animation:pulse .5s}
+#week{display:flex;gap:4px}
+#week b{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:#0a2a33;color:#8fb3bd;border:2px solid #2a6576}
+#week b.done{background:var(--gold);color:#3b2a00;border-color:#ffe39a}
+#week b.now{border-color:var(--gold);color:#fff}
+#hud .btns{display:flex;gap:6px}
+.ib{width:44px;height:44px;border-radius:12px;border:0;background:var(--hud2);color:#fff;display:grid;place-items:center}
+.ib svg{width:22px;height:22px}
+
+/* coach */
+#coach{display:flex;align-items:center;gap:10px;background:#fff4c7;color:#3b2c00;padding:8px max(16px,2vw);font-weight:800;min-height:52px;border-bottom:3px solid #e9c64e}
+:root[data-theme=dark] #coach{background:#3a3210;color:#ffeeb0;border-color:#6d5b16}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #coach{background:#3a3210;color:#ffeeb0;border-color:#6d5b16}}
+#coach .tag{flex:none;background:var(--hud);color:#fff;border-radius:999px;padding:3px 10px;font-size:13px}
+#coachT{transition:opacity .2s}
+
+/* room */
+#room{display:grid;grid-template-rows:minmax(210px,1fr) auto;min-height:0;position:relative}
+#wall{position:relative;background:
+ repeating-linear-gradient(0deg,var(--mortar) 0 3px,transparent 3px 26px),
+ repeating-linear-gradient(90deg,var(--mortar) 0 3px,transparent 3px 52px) 0 0/52px 52px,var(--wall);overflow:hidden}
+#wall::before{content:"";position:absolute;left:0;right:0;top:0;height:22px;background:linear-gradient(#8d9aa1,#5f6d74);box-shadow:0 3px 0 #3e4a50}
+#sign{position:absolute;top:30px;left:50%;transform:translateX(-50%);background:var(--hud);color:#fff;border-radius:10px;padding:4px 14px;font:800 15px/1.3 "Baloo 2";border:3px solid #0a2a33;white-space:nowrap}
+#door{position:absolute;left:0;bottom:calc(max(22px,calc(50% - 90px)) - 10px);width:64px;height:156px;background:linear-gradient(#1b2429,#2c373d);border:6px solid #6c7a81;border-left:0;border-radius:0 10px 0 0}
+#door::after{content:"IN";position:absolute;top:-30px;left:10px;color:#fff;background:var(--ok);font:800 13px/1 Nunito;padding:4px 7px;border-radius:6px}
+#bin{position:absolute;right:0;bottom:calc(max(22px,calc(50% - 90px)) - 14px);width:74px;height:140px;background:repeating-linear-gradient(-45deg,#262626 0 10px,#f3c623 10px 20px);border-radius:10px 0 0 0;display:grid;place-items:center}
+#bin span{background:var(--bad);color:#fff;font:800 12px/1.1 Nunito;padding:4px 6px;border-radius:6px;text-align:center}
+#belt{position:absolute;left:58px;right:68px;bottom:max(22px,calc(50% - 90px));height:140px;border-radius:14px;
+ background:repeating-linear-gradient(90deg,#2c3338 0 22px,#384147 22px 44px);box-shadow:0 10px 0 #1d2226,0 18px 0 #6d7a80,inset 0 6px 0 #4b565c}
+#belt::after{content:"";position:absolute;left:8px;right:8px;bottom:-24px;height:12px;background:radial-gradient(circle,#9aa6ab 0 4px,transparent 5px) 0 0/28px 12px}
+.item{position:absolute;top:50%;left:0;width:var(--cw);height:124px;margin-top:-62px;border-radius:12px;background:var(--paper);color:var(--ink);border:2px solid light-dark(#d8ccb4,#3e5260);box-shadow:0 5px 0 rgba(0,0,0,.25);
+ display:grid;grid-template-rows:auto auto 1fr;place-items:center;gap:2px;padding:6px 6px 4px;text-align:center;font:800 14px/1.15 Nunito;touch-action:none;cursor:grab;will-change:transform}
+.item svg{width:24px;height:24px;color:var(--soft)}
+.item em{font:italic 700 13px/1.15 Nunito;color:var(--soft);border-top:1px dashed light-dark(#d8ccb4,#3e5260);padding-top:3px;align-self:start}
+.item.hyb{border:3px solid transparent;background:linear-gradient(var(--paper),var(--paper)) padding-box,linear-gradient(120deg,#ff5a3c,#ffc23d,#3ccf6e,#2f9de1,#b05ad6) border-box}
+.item.hyb::before{content:"Tricky";position:absolute;top:-11px;right:6px;background:#b05ad6;color:#fff;font-size:11px;padding:1px 7px;border-radius:9px}
+.item.sel{box-shadow:0 0 0 4px var(--gold),0 5px 0 rgba(0,0,0,.25)}
+.item.guide{animation:bob 1s infinite}
+.item.drag{position:fixed;top:0;left:0;margin:0;z-index:60;pointer-events:none;cursor:grabbing;box-shadow:0 14px 24px rgba(0,0,0,.35)}
+.item.fall{transition:transform .6s ease-in,opacity .6s;opacity:0}
+.item.zap{transition:transform .35s ease-in,opacity .35s;opacity:0}
+
+/* chutes */
+#floor{background:linear-gradient(var(--floor2) 0 8px,var(--floor) 8px);padding:12px max(12px,2vw) 14px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:10px;min-height:0}
+@media(max-width:820px){#floor{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}}
+.slot{position:relative;display:grid;min-height:0}
+.chute{--d:color-mix(in srgb,var(--c) 62%,black);--l:color-mix(in srgb,var(--c) 65%,white);border:0;background:none;padding:0;display:grid;grid-template-rows:clamp(24px,9vh,90px) auto;justify-items:center;min-height:0;height:100%;position:relative}
+.pipe{width:38%;height:100%;min-height:10px;border-radius:12px 12px 0 0;background:linear-gradient(90deg,var(--d),var(--c) 35%,var(--l) 55%,var(--c) 75%,var(--d));opacity:.95}
+.box{width:100%;border-radius:16px;padding:10px 4px 14px;min-height:110px;background:linear-gradient(var(--l),var(--c) 30%,var(--d));color:#fff;display:grid;justify-items:center;gap:2px;box-shadow:0 6px 0 rgba(0,0,0,.25);position:relative;transition:transform .15s}
+.box::before{content:"";width:70%;height:14px;border-radius:50%;background:#111c;margin-bottom:4px;box-shadow:inset 0 -3px 0 var(--d)}
+.box svg{width:36px;height:36px}
+.box b{font:800 clamp(13px,1.4vw,17px)/1.1 Nunito;text-shadow:0 1px 0 #0006}
+.num{position:absolute;top:4px;left:6px;font:800 12px/1 Nunito;background:#0004;border-radius:6px;padding:2px 5px}
+.chute:hover .box,.chute.over .box{transform:translateY(-4px) scale(1.04)}
+.armed .chute .box{box-shadow:0 0 0 3px #fff8,0 6px 0 rgba(0,0,0,.25)}
+.chute.hint .box{animation:glow 1s infinite}
+.chute.good .box{animation:good .5s}
+.chute.badf .box{animation:shake .45s}
+.slot.blocked .box{filter:grayscale(.75) brightness(.8)}
+.inc{position:absolute;left:4%;right:4%;bottom:18%;border:3px solid #fff;border-radius:10px;background:repeating-linear-gradient(-45deg,#c91f1f 0 10px,#e23b3b 10px 20px);color:#fff;font:800 12px/1.15 Nunito;padding:6px 4px;z-index:5;animation:alarm 1s infinite;min-height:44px}
+.inc[hidden]{display:none}
+.pop{position:fixed;z-index:70;font:800 22px/1 "Baloo 2";pointer-events:none;animation:rise 1s forwards;text-shadow:0 2px 0 #0005}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:80;background:rgba(8,28,34,.62);display:grid;place-items:center;padding:16px;overflow:auto}
+.ov[hidden]{display:none}
+.panel{background:var(--paper);color:var(--ink);border-radius:22px;padding:clamp(18px,3vw,30px);max-width:880px;width:100%;box-shadow:0 12px 0 #0003;animation:in .35s}
+.panel h2{font-size:clamp(28px,4vw,42px);margin-bottom:8px}
+.panel p{margin:.4em 0;max-width:68ch}
+.cta{border:0;border-radius:14px;background:var(--hot);color:#fff;font:800 20px/1 "Baloo 2";padding:14px 26px;min-height:52px;box-shadow:0 5px 0 #b33318;margin-top:14px}
+.cta:active{transform:translateY(3px);box-shadow:0 2px 0 #b33318}
+.ghost{border:2px solid currentColor;background:none;border-radius:14px;padding:10px 18px;min-height:48px;font-weight:800;margin:14px 0 0 8px}
+.step{display:inline-block;background:var(--hud);color:#fff;border-radius:999px;padding:2px 12px;font-size:13px;font-weight:800;margin-bottom:8px}
+
+/* cover */
+#cover{background:radial-gradient(circle at 50% 30%,#1d6273,#0b2e38 70%);}
+#cover .panel{background:none;box-shadow:none;color:#fff;text-align:center}
+.logo{font:800 clamp(48px,11vw,104px)/.9 "Baloo 2",sans-serif;color:#fff;text-shadow:0 6px 0 #0a2a33,0 0 30px #2fd0ff55}
+.logo span{color:var(--gold);display:block}
+.cards{display:flex;justify-content:center;gap:12px;margin:22px 0 8px;flex-wrap:wrap}
+.cards div{width:86px;height:100px;background:#fffaf0;color:#14262e;border-radius:12px;display:grid;place-items:center;font:800 12px/1.1 Nunito;padding:8px;box-shadow:0 6px 0 #0005;animation:float 3s ease-in-out infinite}
+.cards div:nth-child(2){animation-delay:.4s}.cards div:nth-child(3){animation-delay:.8s}.cards div:nth-child(4){animation-delay:1.2s}
+.cards svg{width:30px;height:30px;color:#4b5e66}
+
+.doms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px;margin-top:12px}
+.dom{border:0;border-radius:12px;padding:10px 12px;text-align:left;background:color-mix(in srgb,var(--c) 14%,var(--paper));border-left:8px solid var(--c);display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;min-height:48px}
+.dom svg{width:26px;height:26px;color:var(--c);grid-row:span 2}
+.dom b{font-size:15px}
+.dom small{font-size:13px;color:var(--soft);display:none}
+.dom[aria-expanded=true] small,.all .dom small{display:block}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0}
+.how>div{background:color-mix(in srgb,var(--hud) 8%,var(--paper));border-radius:16px;padding:14px}
+.how h3{font-size:20px;margin:6px 0 4px}
+.how .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--hot);color:#fff;font:800 18px/1 "Baloo 2"}
+.how p{font-size:15px;margin:0}
+.rules{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.rules span{background:color-mix(in srgb,var(--gold) 30%,var(--paper));border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700}
+.right{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;border-left:8px solid var(--c);background:color-mix(in srgb,var(--c) 12%,var(--paper));border-radius:14px;padding:12px 14px;margin:10px 0}
+.right>svg{width:34px;height:34px;color:var(--c)}.right p{margin:.2em 0}.right small{font-size:14px;color:var(--soft)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-top:12px}
+.opts button{border:0;border-radius:12px;min-height:52px;color:#fff;font-weight:800;background:var(--c);box-shadow:0 4px 0 color-mix(in srgb,var(--c) 60%,black);display:flex;align-items:center;gap:8px;padding:8px 12px;text-align:left}
+.opts button svg{width:24px;height:24px;flex:none}
+.opts button:disabled{opacity:.35;cursor:not-allowed}
+#fixmsg{min-height:1.5em;font-weight:800}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.stats div{flex:1 1 120px;background:color-mix(in srgb,var(--hud) 8%,var(--paper));border-radius:14px;padding:10px 14px}
+.stats b{display:block;font:800 30px/1.1 "Baloo 2"}
+.stats span{font-size:13px;color:var(--soft)}
+.review{display:grid;gap:8px;margin-top:8px;max-height:38vh;overflow:auto;padding-right:4px}
+.review div{border-left:6px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--paper));border-radius:10px;padding:8px 12px;font-size:15px}
+.result{font-size:clamp(34px,6vw,56px)}
+.win{color:var(--ok)}.lose{color:var(--bad)}
+
+@keyframes pulse{50%{transform:scale(1.25)}}
+@keyframes bob{50%{margin-top:-70px}}
+@keyframes glow{50%{box-shadow:0 0 0 6px var(--gold),0 0 26px var(--gold)}}
+@keyframes good{40%{transform:scale(1.12);filter:brightness(1.3)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes alarm{50%{box-shadow:0 0 0 4px #ff8a8a}}
+@keyframes rise{to{transform:translateY(-60px);opacity:0}}
+@keyframes in{from{transform:translateY(20px) scale(.97);opacity:0}}
+@keyframes float{50%{transform:translateY(-10px) rotate(-3deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){#hud .brand{font-size:18px;flex-basis:100%}.hide-s{display:none}.item{height:124px;margin-top:-62px;font-size:13px}.box svg{width:26px;height:26px}.box{min-height:84px}}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="hud">
+  <div class="brand">Data <span>Mailroom</span> Rush</div>
+  <div id="trustw"><span class="hk">Trust <b id="trustv">80%</b> · need 60%</span><div id="trustbar"><div id="trustfill" style="width:80%"></div><i></i></div></div>
+  <div style="display:flex;align-items:center;gap:8px"><span id="mult">x1</span><div><span class="hk">Streak</span><span class="hv" id="streak">0</span></div></div>
+  <div class="hide-s"><span class="hk">Week</span><div id="week"></div></div>
+  <div><span class="hk">Score</span><span class="hv" id="score">0</span></div>
+  <div class="btns">
+   <button class="ib" id="sndB" aria-label="Sound on" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+   <button class="ib" id="restartB" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
+   <button class="ib" id="pauseB" aria-label="Pause and domain guide" title="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+  </div>
+ </header>
+ <div id="coach" aria-live="polite"><span class="tag">Coach</span><span id="coachT">Press Start to open the mailroom.</span></div>
+ <main id="room">
+  <section id="wall">
+   <div id="sign">Data mailroom</div>
+   <div id="door"></div>
+   <div id="belt"></div>
+   <div id="bin"><span>Lost<br>mail</span></div>
+  </section>
+  <section id="floor"></section>
+ </main>
+</div>
+
+<!-- cover -->
+<div class="ov" id="cover">
+ <div class="panel">
+  <div class="logo">Data Mailroom<span>Rush</span></div>
+  <div class="cards" id="coverCards"></div>
+  <p style="margin:10px auto;font-size:18px;color:#d7eef3">Sort three days of incoming data into the right domain before it hits the lost mail bin.</p>
+  <button class="cta" id="toIntro">Start</button>
+ </div>
+</div>
+
+<!-- intro -->
+<div class="ov" id="intro" hidden>
+ <div class="panel">
+  <span class="step">Step 1 of 2 · Know your domains</span>
+  <h2>Every item belongs to one data domain</h2>
+  <p>A data domain is a broad area of institutional information. Knowing the domain tells you <b>who owns the data</b> and <b>how carefully to handle it</b>.</p>
+  <p><b>Your action:</b> select each domain below to see what it includes. These are your eight chutes.</p>
+  <div class="doms" id="introDoms"></div>
+  <button class="cta" id="toHow">Next: how to play</button>
+ </div>
+</div>
+
+<!-- how to play -->
+<div class="ov" id="how" hidden>
+ <div class="panel">
+  <span class="step">Step 2 of 2 · How to play</span>
+  <h2>Three days. One belt. Eight chutes.</h2>
+  <div class="how">
+   <div><span class="n">1</span><h3>Read the card</h3><p>Items move slowly along the belt. Each card has a clue. Ask: what kind of data is this, and who owns it?</p></div>
+   <div><span class="n">2</span><h3>Drag it to a chute</h3><p>Drag the card over the chutes: the coach bar tells you what each one covers. Drop it on the owner. Or tap the card, then the chute. Keys 1 to 8 also work.</p></div>
+   <div><span class="n">3</span><h3>Fix incidents</h3><p>After a mistake the belt stops and explains the right answer. The next day the mistake returns as a red incident that blocks a chute. Tap it and pick the right owner.</p></div>
+  </div>
+  <div class="rules"><span>Right chute: +100 × streak</span><span>Tricky card right: +50 bonus</span><span>Wrong chute: −6 trust</span><span>Lost card: −5 trust</span><span>Incident fixed: +4 trust</span><span>Open incidents at the end: −4 each</span></div>
+  <p style="margin-top:12px"><b>To win:</b> finish Wednesday with trust at 60% or more. It takes about 3 minutes. The pause button opens the domain guide at any time. Monday starts with a guided practice card.</p>
+  <button class="cta" id="go">Open the mailroom</button><button class="ghost" id="backIntro">Back</button>
+ </div>
+</div>
+
+<!-- between days -->
+<div class="ov" id="between" hidden>
+ <div class="panel">
+  <span class="step" id="bStep">Day done</span>
+  <h2 id="bTitle">Monday cleared</h2>
+  <div class="stats" id="bStats"></div>
+  <h3 style="font-size:20px">Today’s mail and its owners</h3>
+  <div class="review" id="bRecap"></div>
+  <p id="bNext"></p>
+  <button class="cta" id="bGo">Start next day</button>
+ </div>
+</div>
+
+<!-- teach -->
+<div class="ov" id="teach" hidden>
+ <div class="panel">
+  <span class="step" id="tStep">Wrong inbox</span>
+  <h2 id="tTitle"></h2>
+  <div id="tBody"></div>
+  <button class="cta" id="tGo">Got it, continue</button>
+ </div>
+</div>
+
+<!-- fix incident -->
+<div class="ov" id="fix" hidden>
+ <div class="panel" role="dialog" aria-labelledby="fixT">
+  <span class="step">Incident</span>
+  <h2 id="fixT">Fix the incident</h2>
+  <p id="fixP"></p>
+  <p><b>Your action:</b> choose the domain that really owns it.</p>
+  <div class="opts" id="fixOpts"></div>
+  <p id="fixmsg" aria-live="polite"></p>
+ </div>
+</div>
+
+<!-- pause -->
+<div class="ov" id="pause" hidden>
+ <div class="panel">
+  <span class="step">Paused</span>
+  <h2>Domain guide</h2>
+  <p>The belt waits while you read.</p>
+  <div class="doms all" id="pauseDoms"></div>
+  <button class="cta" id="resume">Resume</button><button class="ghost" id="quit">Start over</button>
+ </div>
+</div>
+
+<!-- start over -->
+<div class="ov" id="over" hidden>
+ <div class="panel" role="dialog" aria-labelledby="overT">
+  <span class="step">Start over</span>
+  <h2 id="overT">Start the game again?</h2>
+  <p>Your score, trust and incidents will be cleared. The belt is paused while you decide.</p>
+  <button class="cta" id="overGo">Start over from Monday</button><button class="ghost" id="overCover">Back to the start screen</button><button class="ghost" id="overNo">Keep playing</button>
+ </div>
+</div>
+
+<!-- end -->
+<div class="ov" id="end" hidden>
+ <div class="panel">
+  <span class="step">End of the week</span>
+  <h2 class="result" id="eTitle">Week cleared</h2>
+  <p id="eSub"></p>
+  <div class="stats" id="eStats"></div>
+  <h3 id="eRevH" style="font-size:22px;margin-top:6px">What to remember</h3>
+  <div class="review" id="eRev"></div>
+  <button class="cta" id="again">Play again</button><button class="ghost" id="toCover">Back to the start screen</button>
+ </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const P={
+ people:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.8.3 5 2.4 5 5.8"/>',
+ book:'<path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/>',
+ rings:'<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',
+ target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+ coin:'<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5"/>',
+ badge:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 17c.5-2 2-3 3.5-3s3 1 3.5 3"/>',
+ mega:'<path d="M3 10v4h4l7 4V6l-7 4zM17 9a4 4 0 0 1 0 6"/>',
+ eval:'<path d="M4 4v16h16M8 16v-4M12 16V9M16 16v-6"/>',
+ sheet:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>',
+ doc:'<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>',
+ chart:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 16l3-4 3 2 4-6"/>',
+ folder:'<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const D=[
+ {k:'Learners',n:'Learners and participants',c:'#2f7de1',i:'people',inc:'Identity, contact details, participation, completion, certificates, learner experience, and participants\u2019 work such as quiz and exam results, assignments and papers.'},
+ {k:'Courses',n:'Courses and learning activities',c:'#d99a0f',i:'book',inc:'Course catalogue, modality, language, dates, learning objectives, quality assurance and delivery information.'},
+ {k:'Partners',n:'Partners and institutional clients',c:'#139a98',i:'rings',inc:'ILO constituents, development partners, institutional clients, focal points and relationship data.'},
+ {k:'Projects',n:'Projects and capacity-development services',c:'#e2652a',i:'target',inc:'Project and service records, outputs, deliverables, indirect outreach and activity data.'},
+ {k:'Finance',n:'Finance and procurement',c:'#2f9a46',i:'coin',inc:'Budget, expenditure, supplier, contract and procurement data.'},
+ {k:'HR',n:'Human resources',c:'#8a55d6',i:'badge',inc:'Staff, recruitment, learning, performance and organizational data.'},
+ {k:'Digital',n:'Digital engagement and communications',c:'#d13f88',i:'mega',inc:'Website, social media, campaigns, CRM, events, digital footprint and engagement analytics.'},
+ {k:'Evaluation',n:'Evaluation, quality and impact',c:'#4757cf',i:'eval',inc:'Surveys, tests, quality assurance, learning outcomes, behavioural data and impact evidence.'}];
+
+// [clue, name, domain, kind, tricky, why]
+const ITEMS=[
+ ['Look for: identity and contact details','Participant export',0,'sheet',0,'It holds participants\u2019 identity and contact details.'],
+ ['Look for: certificates','Certificate register',0,'doc',0,'Certificates belong with learners and participants.'],
+ ['Look for: participation and completion','Completion records',0,'sheet',0,'Participation and completion are learner data.'],
+ ['Look for: whose contact details?','Learner contact list',0,'sheet',0,'Contact details of learners are learner data.'],
+ ['Look for: whose work is this?','Assignment submissions',0,'folder',0,'Assignments are participants\u2019 own work.'],
+ ['Whose work: one learner\u2019s answers?','Quiz results, module 2',0,'sheet',1,'Quiz results are participants\u2019 work, so they sit with learners and participants, not with evaluation.'],
+ ['Whose work: each learner\u2019s paper?','Final exam papers',0,'doc',1,'Exam results and papers are participants\u2019 work, which the learners domain covers.'],
+ ['Look for: what courses are offered','Course catalogue 2027',1,'doc',0,'The course catalogue is course data.'],
+ ['Look for: dates and language','Course dates and languages',1,'sheet',0,'Dates and language are course information.'],
+ ['Look for: what a course aims to teach','Learning objectives draft',1,'doc',0,'Learning objectives describe a course.'],
+ ['Look for: modality and delivery','Blended delivery plan',1,'doc',0,'Modality and delivery information are course data.'],
+ ['Look for: focal points','Focal point directory',2,'sheet',0,'Focal points are partner and client data.'],
+ ['Look for: ILO constituents','Constituent contacts',2,'sheet',0,'ILO constituents sit in the partners domain.'],
+ ['Look for: development partners','Development partner profile',2,'doc',0,'Development partners are partner data.'],
+ ['Look for: relationship data','Client relationship notes',2,'doc',0,'Relationship data with institutional clients is partner data.'],
+ ['Money, or the relationship?','Donor relationship history',2,'doc',1,'Relationship history with a development partner is partner data, not finance.'],
+ ['Look for: deliverables','Project deliverables tracker',3,'sheet',0,'Deliverables are project records.'],
+ ['Look for: indirect outreach','Indirect outreach figures',3,'chart',0,'Indirect outreach is project and service data.'],
+ ['Look for: activity data','Service activity log',3,'sheet',0,'Activity data from services is project data.'],
+ ['Look for: service records','Capacity-development service record',3,'doc',0,'Service records belong to projects and capacity-development services.'],
+ ['About the donor, or the outputs?','Donor report on project outputs',3,'doc',1,'It reports a project\u2019s outputs and deliverables, so it is a project record, even though a donor reads it.'],
+ ['Look for: suppliers','Supplier invoice',4,'doc',0,'Supplier data is finance and procurement.'],
+ ['Look for: budget','Budget forecast',4,'sheet',0,'Budgets are finance data.'],
+ ['Look for: procurement','Procurement tender file',4,'folder',0,'Procurement data is finance and procurement.'],
+ ['Look for: expenditure','Expenditure report Q3',4,'chart',0,'Expenditure is finance data.'],
+ ['Look for: supplier contracts','Supplier contract',4,'doc',0,'Supplier contracts are finance and procurement data.'],
+ ['About a project, but what kind of data?','Project budget lines',4,'sheet',1,'Budget and expenditure are finance data, even when they belong to a project.'],
+ ['Look for: recruitment','Recruitment file',5,'folder',0,'Recruitment is human resources data.'],
+ ['Look for: staff performance','Staff performance review',5,'doc',0,'Performance data is human resources.'],
+ ['Look for: organizational data','Organization chart',5,'chart',0,'Organizational data sits with human resources.'],
+ ['Look for: hiring staff','Job applicant shortlist',5,'sheet',0,'Applicants are part of recruitment, so human resources.'],
+ ['Whose learning: staff or participants?','Staff training records',5,'sheet',1,'Staff learning is human resources data. Participants\u2019 learning is not.'],
+ ['Look for: campaigns','Campaign analytics',6,'chart',0,'Campaigns and engagement analytics are digital engagement.'],
+ ['Look for: website','Website traffic report',6,'chart',0,'Website data is digital engagement.'],
+ ['Look for: social media','Social media calendar',6,'sheet',0,'Social media is digital engagement and communications.'],
+ ['Look for: engagement analytics','Newsletter engagement stats',6,'chart',0,'Engagement analytics are digital engagement data.'],
+ ['Look for: CRM and events','CRM event list',6,'sheet',1,'CRM and events are digital engagement data, even if the guests are partners.'],
+ ['Look for: surveys','Satisfaction survey results',7,'chart',0,'Surveys belong to evaluation, quality and impact.'],
+ ['Look for: impact evidence','Impact study 2026',7,'doc',0,'Impact evidence is evaluation data.'],
+ ['Look for: learning outcomes','Learning outcomes summary',7,'doc',0,'Learning outcomes are evaluation data.'],
+ ['Look for: behavioural data','Behavioural change data',7,'sheet',0,'Behavioural data is evaluation, quality and impact.'],
+ ['One learner, or the whole course?','Pre and post test analysis',7,'chart',1,'Tests used to measure learning across a course are evaluation evidence. One learner\u2019s own quiz answers are not.']
+].map((a,i)=>({i,c:a[0],n:a[1],d:a[2],k:a[3],h:a[4],w:a[5]}));
+
+const DAYS=['Mon','Tue','Wed'],DAYN=['Monday','Tuesday','Wednesday'];
+const ROUNDS=3,PASS=60,START=80;
+const cross=r=>[0,17,15,13][r];          // seconds to cross the belt
+const count=r=>[0,4,5,6][r];                    // items per day
+const tricky=[0,0,1,2];
+
+/* ---------- sound ---------- */
+let ac=null,muted=false;
+try{muted=localStorage.getItem('dmr-mute')==='1'}catch(e){}
+function au(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})}
+function tone(f,t0,dur,type='sine',vol=.18,f2){if(muted||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}
+const SFX={
+ pick:()=>tone(660,0,.06,'triangle',.12),
+ ok:m=>{const b=520+m*60;tone(b,0,.1,'triangle');tone(b*1.5,.08,.16,'triangle')},
+ bad:()=>{tone(180,0,.28,'sawtooth',.14,110);tone(140,.05,.3,'square',.06,90)},
+ miss:()=>tone(500,0,.45,'sine',.14,120),
+ block:()=>{tone(220,0,.08,'square',.1);tone(220,.12,.08,'square',.1)},
+ alarm:()=>{for(let k=0;k<3;k++){tone(880,k*.22,.1,'square',.08);tone(660,k*.22+.11,.1,'square',.08)}},
+ fix:()=>[523,659,784,1047].forEach((f,k)=>tone(f,k*.07,.16,'triangle',.14)),
+ day:()=>[392,523,659,784].forEach((f,k)=>tone(f,k*.1,.22,'triangle',.14)),
+ win:()=>[523,659,784,1047,784,1047].forEach((f,k)=>tone(f,k*.12,.25,'triangle',.15)),
+ lose:()=>[392,330,262,196].forEach((f,k)=>tone(f,k*.18,.3,'sine',.15))};
+function sndIcon(){$('#wave').style.display=muted?'none':'';$('#sndB').setAttribute('aria-label',muted?'Sound off':'Sound on')}
+
+/* ---------- state ---------- */
+const fresh=()=>({round:0,phase:'cover',score:0,trust:START,streak:0,best:0,stats:{ok:0,bad:0,miss:0,fix:0,hyb:0},inc:[],mis:[],guided:false});
+let S=fresh(),RS={ok:0,bad:0,miss:0,log:[]},live=[],queue=[],sel=null,drag=null,last=0,beltW=600,cw=112,off=0,cool=0,uid=0,fixing=null,guideId=null;
+const decks={p:[],h:[]};
+const belt=$('#belt'),floor=$('#floor');
+
+function draw(kind){const pool=ITEMS.filter(x=>(kind==='h')===!!x.h);if(!decks[kind].length)decks[kind]=pool.sort(()=>Math.random()-.5).map(x=>x.i);return decks[kind].pop()}
+
+/* ---------- static render ---------- */
+floor.innerHTML=D.map((d,j)=>`<div class="slot" data-j="${j}"><button class="chute" data-j="${j}" style="--c:${d.c}" aria-label="Chute ${j+1}: ${d.n}" title="${d.n}: ${d.inc}"><div class="pipe"></div><div class="box"><span class="num">${j+1}</span>${ico(d.i)}<b>${d.k}</b></div></button><button class="inc" data-j="${j}" hidden></button></div>`).join('');
+const domList=D.map((d,j)=>`<button class="dom" data-j="${j}" style="--c:${d.c}" aria-expanded="false">${ico(d.i)}<b>${j+1}. ${d.n}</b><small>${d.inc}</small></button>`).join('');
+$('#introDoms').innerHTML=domList;$('#pauseDoms').innerHTML=domList;
+$('#introDoms').addEventListener('click',e=>{const b=e.target.closest('.dom');if(!b)return;b.setAttribute('aria-expanded',b.getAttribute('aria-expanded')!=='true');SFX.pick();
+ const seen=$('#introDoms').querySelectorAll('[aria-expanded=true]').length;coach(seen<8?`Domains opened: ${seen} of 8. Select each one to see what it includes.`:'You have seen all eight domains. Press Next to learn the controls.')});
+$('#coverCards').innerHTML=[ITEMS[0],ITEMS[21],ITEMS[36],ITEMS[5]].map(x=>`<div>${ico(x.k)}${esc(x.n)}</div>`).join('');
+
+/* ---------- HUD + coach ---------- */
+let coachLast='';
+function coach(t){if(t===coachLast)return;coachLast=t;$('#coachT').textContent=t}
+function mult(){return Math.min(4,1+Math.floor(S.streak/3))}
+function hud(){
+ $('#trustv').textContent=Math.round(S.trust)+'%';$('#trustfill').style.width=S.trust+'%';
+ $('#score').textContent=S.score.toLocaleString();$('#streak').textContent=S.streak;$('#mult').textContent='x'+mult();
+ $('#week').innerHTML=DAYS.map((d,k)=>`<b class="${k+1<S.round||(S.phase==='end'&&k<S.round)?'done':k+1===S.round?'now':''}" title="${DAYN[k]}">${d[0]}${d[1]}</b>`).join('');
+}
+function paintChutes(){
+ floor.querySelectorAll('.slot').forEach(sl=>{const j=+sl.dataset.j,on=S.inc.filter(x=>x.st==='on'&&x.w===j),b=sl.querySelector('.inc');
+  sl.classList.toggle('blocked',!!on.length);b.hidden=!on.length;
+  if(on.length)b.textContent=`Incident: ${ITEMS[on[0].i].n}. Tap to fix`;});
+}
+function liveCoach(){
+ if(S.phase!=='play')return;
+ const blocked=S.inc.filter(x=>x.st==='on');
+ if(guideId!==null&&live.some(l=>l.id===guideId))return coach('Practice card: \u201cParticipant export\u201d holds participant identity and contact details. Drag it into the glowing Learners chute.');
+ if(blocked.length)return coach(`Incident! The ${D[blocked[0].w].k} chute is blocked. Tap the red card on it and choose the right owner.`);
+ if(sel)return coach(`“${sel.it.n}”. ${sel.it.c} Now tap the chute that owns it. Not sure? Pause to read the domain guide.`);
+ if(drag&&drag.moved)return;if(live.length)return coach('Read the card and its clue. Drag it over the chutes to see what each one covers, then drop it on the owner.');
+ coach('Next cards are on the way\u2026');
+}
+
+/* ---------- popups ---------- */
+function pop(el,txt,col){const r=el.getBoundingClientRect(),p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.color=col;p.style.left=(r.left+r.width/2-30)+'px';p.style.top=(r.top)+'px';document.body.appendChild(p);setTimeout(()=>p.remove(),1000)}
+function flash(j,cls){const c=floor.querySelector(`.chute[data-j="${j}"]`);c.classList.remove('good','badf');void c.offsetWidth;c.classList.add(cls);return c}
+let hold=0;function toast(t,ms=4200){hold=performance.now()+ms;coachLast='';coach(t)}
+
+/* ---------- items ---------- */
+function measure(){beltW=belt.clientWidth;cw=beltW<420?118:beltW<700?140:160;belt.style.setProperty('--cw',cw+'px')}
+function spawn(i){const it=ITEMS[i],el=document.createElement('div');el.className='item'+(it.h?' hyb':'');el.tabIndex=0;el.setAttribute('role','button');el.setAttribute('aria-label',it.n+(it.h?' (tricky)':''));
+ el.innerHTML=ico(it.k)+'<span>'+esc(it.n)+'</span><em>'+esc(it.c)+'</em>';const o={id:++uid,it,x:-cw,el};belt.appendChild(el);place(o);live.push(o);
+ if(!S.guided&&S.round===1&&i===0){guideId=o.id;el.classList.add('guide');floor.querySelector('.chute[data-j="0"]').classList.add('hint')}
+ el.addEventListener('pointerdown',e=>down(e,o));el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(o)}});return o}
+function place(o){if(!o.drag)o.el.style.transform=`translateX(${o.x}px)`}
+function removeLive(o){live=live.filter(l=>l!==o);if(sel===o)select(null)}
+function select(o){if(sel)sel.el.classList.remove('sel');sel=o&&sel!==o?o:null;if(sel){sel.el.classList.add('sel');SFX.pick()}floor.classList.toggle('armed',!!sel);coachLast='';liveCoach()}
+
+function down(e,o){if(S.phase!=='play')return;e.preventDefault();au();const r=o.el.getBoundingClientRect();drag={o,sx:e.clientX,sy:e.clientY,ox:e.clientX-r.left,oy:e.clientY-r.top,moved:false,over:null}}
+addEventListener('pointermove',e=>{if(!drag)return;const {o}=drag;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>6){drag.moved=true;o.drag=true;o.el.classList.add('drag');o.el.classList.remove('sel');if(sel===o)select(null);SFX.pick()}
+ if(!drag.moved)return;o.el.style.transform=`translate(${e.clientX-drag.ox}px,${e.clientY-drag.oy}px) rotate(-4deg)`;
+ const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.chute');if(drag.over&&drag.over!==c)drag.over.classList.remove('over');if(c){c.classList.add('over');if(c!==drag.over){const d=D[+c.dataset.j];hold=0;coachLast='';coach(`${d.n} covers: ${d.inc} Drop here if “${o.it.n}” fits.`)}}drag.over=c});
+addEventListener('pointerup',e=>{if(!drag)return;const {o,moved,over}=drag;drag=null;if(over)over.classList.remove('over');
+ if(!moved){select(o);return}
+ o.drag=false;o.el.classList.remove('drag');
+ const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.chute');
+ if(c&&S.phase==='play')sort(o,+c.dataset.j);else{place(o);if(S.phase==='play')coach('Drop the card right onto a chute.')}});
+addEventListener('pointercancel',()=>{if(drag){drag.o.drag=false;drag.o.el.classList.remove('drag');place(drag.o);drag=null}});
+floor.addEventListener('pointerover',e=>{const c=e.target.closest('.chute');if(!c||drag||S.phase!=='play'||performance.now()<hold)return;const d=D[+c.dataset.j];hold=performance.now()+2500;coachLast='';coach(`${d.n} covers: ${d.inc}`)});
+floor.addEventListener('click',e=>{const inc=e.target.closest('.inc');if(inc){au();openFix(+inc.dataset.j);return}
+ const c=e.target.closest('.chute');if(!c||S.phase!=='play')return;au();
+ if(sel)sort(sel,+c.dataset.j);else{const d=D[+c.dataset.j];coach(`${d.n}: ${d.inc} Pick a card first, then this chute.`)}});
+
+function sort(o,j){
+ const it=o.it,slot=floor.querySelector(`.slot[data-j="${j}"]`);
+ if(slot.classList.contains('blocked')){SFX.block();flash(j,'badf');place(o);toast(`The ${D[j].k} chute is blocked by an incident. Tap the red card to fix it first.`);return}
+ removeLive(o);o.el.classList.add('zap');const cr=floor.querySelector(`.chute[data-j="${j}"]`).getBoundingClientRect(),br=belt.getBoundingClientRect();
+ o.el.style.transform=`translate(${cr.left-br.left+cr.width/2-cw/2}px,${cr.top-br.top+20}px) scale(.3)`;setTimeout(()=>o.el.remove(),400);
+ if(o.id===guideId){guideId=null;S.guided=true;floor.querySelector('.chute.hint')?.classList.remove('hint')}
+ if(it.d===j){
+  S.streak++;S.best=Math.max(S.best,S.streak);const m=mult(),pts=100*m+(it.h?50:0);S.score+=pts;S.trust=Math.min(100,S.trust+1);S.stats.ok++;RS.ok++;if(it.h)S.stats.hyb++;
+  SFX.ok(m);pop(flash(j,'good'),'+'+pts,'#1f9d55');if(S.streak%3===0&&m>1){const mm=$('#mult');mm.classList.remove('on');void mm.offsetWidth;mm.classList.add('on')}
+  RS.log.push({i:it.i,ok:1});toast(`${it.h?'Tricky one, well done!':'Correct!'} ${it.w}`,4500);
+ }else{
+  S.streak=0;S.trust=Math.max(0,S.trust-6);S.stats.bad++;RS.bad++;S.mis.push({i:it.i,w:j});S.inc.push({i:it.i,w:j,r:S.round+1,st:'wait'});
+  SFX.bad();pop(flash(j,'badf'),'\u22126 trust','#e23b3b');
+  RS.log.push({i:it.i,ok:0,w:j});teach(it,j);
+ }
+ hud();if(S.trust<=0&&S.phase==='play')finish('trust');
+}
+function miss(o){removeLive(o);o.el.classList.add('fall');o.el.style.transform=`translate(${beltW+20}px,120px) rotate(40deg)`;setTimeout(()=>o.el.remove(),600);
+ if(o.id===guideId){guideId=null;S.guided=true;floor.querySelector('.chute.hint')?.classList.remove('hint')}
+ S.streak=0;S.trust=Math.max(0,S.trust-5);S.stats.miss++;RS.miss++;S.mis.push({i:o.it.i,w:-1});RS.log.push({i:o.it.i,ok:0,w:-1});SFX.miss();teach(o.it,-1);hud();if(S.trust<=0&&S.phase==='play')finish('trust')}
+
+/* ---------- loop ---------- */
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(S.phase==='play'){
+  const sp=(beltW+cw)/cross(S.round)*(guideId!==null&&live.some(l=>l.id===guideId)?.8:1);
+  off+=sp*dt;belt.style.backgroundPositionX=off+'px';
+  for(const o of [...live]){if(o.drag)continue;o.x+=sp*dt;place(o);if(o.x>beltW-cw*.35)miss(o)}
+  cool-=dt;
+  if(queue.length&&cool<=0&&live.length<2&&!live.some(l=>!l.drag&&l.x<beltW*.35)&&!(guideId!==null)){spawn(queue.shift());cool=.8}
+  if(!queue.length&&!live.length)endRound();
+  if(performance.now()>hold)liveCoach();
+ }
+ requestAnimationFrame(frame)}
+
+/* ---------- rounds ---------- */
+function show(id){document.querySelectorAll('.ov').forEach(o=>o.hidden=o.id!==id);if(id)setTimeout(()=>document.querySelector('#'+id+' .cta')?.focus(),50)}
+function startRound(r){
+ S.round=r;RS={ok:0,bad:0,miss:0,log:[]};live.forEach(o=>o.el.remove());live=[];sel=null;floor.classList.remove('armed');
+ let n=count(r),h=tricky[r];queue=[];
+ if(r===1&&!S.guided){queue.push(0);n--}
+ for(let k=0;k<n;k++)queue.push(draw(k<h?'h':'p'));
+ const first=queue[0]===0&&r===1&&!S.guided?queue.shift():null;queue.sort(()=>Math.random()-.5);if(first!==null)queue.unshift(first);
+ const back=S.inc.filter(x=>x.st==='wait'&&x.r===r);back.forEach(x=>x.st='on');
+ S.phase='play';show(null);measure();cool=.2;paintChutes();hud();coachLast='';
+ if(back.length){SFX.alarm();toast(`${back.length===1?'An incident is':back.length+' incidents are'} back from earlier mistakes. Tap the red card on a chute to fix it.`,5000)}
+ else coach(`${DAYN[r-1]}: ${count(r)} items coming. ${r===1?'Watch the first card.':'The belt is a little faster today.'}`);
+}
+function endRound(){
+ if(S.round>=ROUNDS){finish('week');return}
+ S.phase='between';SFX.day();hud();
+ const next=S.round+1,back=S.inc.filter(x=>x.st==='wait'&&x.r===next).length,open=S.inc.filter(x=>x.st==='on').length;
+ $('#bStep').textContent=`Day ${S.round} of 3 done`;$('#bTitle').textContent=`${DAYN[S.round-1]} cleared`;
+ $('#bStats').innerHTML=[[RS.ok,'right chute'],[RS.bad,'wrong chute'],[RS.miss,'lost'],[Math.round(S.trust)+'%','trust (need 60%)']].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+ $('#bRecap').innerHTML=RS.log.map(x=>{const it=ITEMS[x.i],d=D[it.d];return `<div style="--c:${d.c}">${x.ok?'✔':'✖'} <b>${esc(it.n)}</b> → ${d.n}${x.ok?'':x.w<0?' (lost)':` (you chose ${D[x.w].k})`}</div>`}).join('');
+ $('#bNext').innerHTML=`<b>Next: ${DAYN[next-1]}.</b> ${count(next)} items, a faster belt${tricky[next]?` and ${tricky[next]} tricky card${tricky[next]>1?'s':''} (rainbow border)`:''}. `+(back?`<b>${back} incident${back>1?'s':''}</b> will come back and block a chute. Tap the red card to fix it. `:'No incidents are due back. ')+(open?`${open} incident${open>1?'s are':' is'} still open.`:'');
+ $('#bGo').textContent=`Start ${DAYN[next-1]}`;show('between');coach(`Day done. Read the summary, then press Start ${DAYN[next-1]}.`);
+}
+$('#bGo').onclick=()=>{au();startRound(S.round+1)};
+
+/* ---------- teach ---------- */
+function teach(it,j){if(S.phase!=='play')return;S.phase='teach';const d=D[it.d];
+ $('#tStep').textContent=j<0?'Lost mail':'Wrong inbox';
+ $('#tTitle').textContent=it.n;
+ $('#tBody').innerHTML=(j<0?`<p>This card fell off the belt before it was sorted.</p>`:`<p>You sent it to <b>${D[j].n}</b>. That domain covers: ${D[j].inc}</p>`)+
+  `<div class="right" style="--c:${d.c}">${ico(d.i)}<div><b>It belongs to ${d.n}</b><p>${esc(it.w)}</p><p><small>This domain covers: ${d.inc}</small></p></div></div>`+
+  (j<0||S.round>=ROUNDS?'':`<p>This mistake comes back <b>tomorrow</b> as an incident that blocks the ${D[j].k} chute. You will fix it with what you just learned.</p>`);
+ show('teach');coach('Read why, then press Got it. The belt is paused.')}
+$('#tGo').onclick=()=>{S.phase='play';show(null);coachLast='';if(S.trust<=0)finish('trust')};
+
+/* ---------- incidents ---------- */
+function openFix(j){const x=S.inc.find(v=>v.st==='on'&&v.w===j);if(!x||S.phase!=='play')return;fixing=x;S.phase='fix';const it=ITEMS[x.i];
+ $('#fixT').textContent=it.n;$('#fixP').innerHTML=`This item was sent to <b>${D[j].n}</b>, the wrong owner. Their chute is blocked until you put it right.`;
+ $('#fixOpts').innerHTML=D.map((d,k)=>`<button data-k="${k}" style="--c:${d.c}" ${k===j?'disabled':''}>${ico(d.i)}${d.n}</button>`).join('');$('#fixmsg').textContent='';show('fix');coach('Choose the domain that really owns this item.')}
+$('#fixOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!fixing)return;const k=+b.dataset.k,it=ITEMS[fixing.i];
+ if(k===it.d){fixing.st='done';S.trust=Math.min(100,S.trust+4);S.score+=50;S.stats.fix++;SFX.fix();$('#fixmsg').style.color='var(--ok)';$('#fixmsg').textContent='Fixed! '+it.w+' +4 trust.';
+  const fx=fixing;fixing=null;$('#fixOpts').querySelectorAll('button').forEach(x=>x.disabled=true);setTimeout(()=>{S.phase='play';show(null);paintChutes();hud();toast('Incident fixed. The chute is open again.')},1500)}
+ else{S.trust=Math.max(0,S.trust-3);SFX.bad();b.disabled=true;$('#fixmsg').style.color='var(--bad)';$('#fixmsg').textContent=`Not ${D[k].k}. \u22123 trust. Think about what the item is about, then try again.`;hud();if(S.trust<=0){fixing=null;finish('trust')}}});
+
+/* ---------- end ---------- */
+function finish(cause){
+ const open=S.inc.filter(x=>x.st!=='done'),pen=cause==='week'?open.length*4:0;S.trust=Math.max(0,S.trust-pen);
+ const win=cause==='week'&&S.trust>=PASS;S.phase='end';hud();(win?SFX.win:SFX.lose)();
+ const t=$('#eTitle');t.textContent=win?'Week cleared!':cause==='trust'?'Trust ran out':'Not quite';t.className='result '+(win?'win':'lose');
+ const tot=S.stats.ok+S.stats.bad+S.stats.miss;
+ $('#eSub').textContent=(win?`You finished with ${Math.round(S.trust)}% trust. The data reached its owners.`:cause==='trust'?'Too much data went to the wrong owners. Read the notes below and try again.':`You finished the week on ${Math.round(S.trust)}% trust, below the 60% you needed.`)+(pen?` ${open.length} open incident${open.length>1?'s':''} cost ${pen} trust at the end.`:'');
+ $('#eStats').innerHTML=[[S.score.toLocaleString(),'score'],[tot?Math.round(S.stats.ok/tot*100)+'%':'0%','sorted right'],[S.best,'best streak'],[S.stats.fix,'incidents fixed'],[S.stats.hyb,'tricky cards right']].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join('');
+ const seen=new Set(),rev=S.mis.filter(m=>!seen.has(m.i)&&seen.add(m.i));
+ $('#eRevH').textContent=rev.length?'What to remember':'A perfect week';
+ $('#eRev').innerHTML=rev.length?rev.map(m=>{const it=ITEMS[m.i],d=D[it.d];return `<div style="--c:${d.c}"><b>${esc(it.n)}</b> → ${d.n}${m.w>=0?` (you chose ${D[m.w].k})`:' (lost)'}. ${esc(it.w)}</div>`}).join(''):'<div style="--c:#1f9d55">Every item reached its owner. Each domain has a named owner who knows how carefully to handle it.</div>';
+ show('end');coach('Week over. Review what to remember, then play again.');
+}
+function reset(){live.forEach(o=>o.el.remove());live=[];queue=[];sel=null;drag=null;fixing=null;guideId=null;hold=0;coachLast='';floor.classList.remove('armed');floor.querySelectorAll('.hint').forEach(c=>c.classList.remove('hint'));S=fresh();S.phase='how';paintChutes();hud()}
+let overFrom=null;
+function askOver(){if(S.phase==='cover'||S.phase==='over')return;au();overFrom={phase:S.phase,ov:[...document.querySelectorAll('.ov')].find(o=>!o.hidden)?.id||null};S.phase='over';show('over');coach('Choose: start over from Monday, go back to the start screen, or keep playing.')}
+function restart(){au();SFX.day();reset();startRound(1)}
+function toCover(){reset();S.phase='cover';show('cover');coach('Press Start to open the mailroom.')}
+$('#restartB').onclick=askOver;$('#overGo').onclick=restart;$('#overCover').onclick=toCover;$('#toCover').onclick=toCover;
+$('#overNo').onclick=()=>{const f=overFrom||{phase:'play',ov:null};S.phase=f.phase;show(f.ov);coachLast='';if(S.phase==='play')liveCoach()};
+$('#again').onclick=()=>{au();reset();S.guided=true;startRound(1)};
+
+/* ---------- navigation ---------- */
+$('#toIntro').onclick=()=>{au();SFX.pick();S.phase='intro';show('intro');coach('Select each domain to see what it includes. Then press Next.')};
+$('#toHow').onclick=()=>{SFX.pick();S.phase='how';show('how');coach('Read the three steps and the scoring. Then press Open the mailroom.')};
+$('#backIntro').onclick=()=>{S.phase='intro';show('intro')};
+$('#go').onclick=()=>{au();SFX.day();startRound(1)};
+function pause(){if(S.phase==='play'){S.phase='pause';show('pause');coach('Paused. Read the domain guide, then press Resume.')}else if(S.phase==='pause')resume()}
+function resume(){S.phase='play';show(null);coachLast='';liveCoach()}
+$('#pauseB').onclick=()=>{au();pause()};$('#resume').onclick=resume;
+$('#quit').onclick=restart;
+$('#sndB').onclick=()=>{muted=!muted;try{localStorage.setItem('dmr-mute',muted?'1':'0')}catch(e){}sndIcon();au();SFX.pick()};
+addEventListener('keydown',e=>{
+ if(S.phase==='over'){if(e.key==='Escape')$('#overNo').click();return}
+ if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(S.phase==='fix'){fixing=null;S.phase='play';show(null)}else pause();return}
+ const n=+e.key;if(S.phase==='play'&&n>=1&&n<=8){const tgt=sel||[...live].filter(l=>!l.drag).sort((a,b)=>b.x-a.x)[0];if(tgt){au();sort(tgt,n-1)}}});
+addEventListener('resize',measure);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.phase==='play')pause()});
+
+sndIcon();measure();paintChutes();hud();show('cover');requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
